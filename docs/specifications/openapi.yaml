@@ -1,0 +1,1052 @@
+openapi: 3.1.0
+info:
+  title: UniReserve API
+  version: 0.1.0
+  summary: University resource booking (equipment, compute, rooms)
+  description: |
+    Contract-first specification produced in Mission 00 ("Specify Before You Build").
+
+    Conventions:
+    - All timestamps are RFC 3339 in UTC and must be aligned to 15 minutes for booking intervals.
+    - Intervals are half-open: `[start, end)`.
+    - Errors use RFC 9457 Problem Details with a machine-readable `code`
+      (see docs/specifications/business-rules.md for the full list).
+    - `x-roles` lists the roles allowed to call an operation; `x-requirements` links to
+      docs/requirements.md and the traceability matrix.
+    - Department-scoped roles (`RESOURCE_MANAGER`, `TECHNICIAN`) only act on resources of their departments.
+servers:
+  - url: http://localhost:8000/api/v1
+    description: Local docker-compose
+security:
+  - bearerAuth: []
+tags:
+  - name: users
+  - name: resources
+  - name: availability
+  - name: bookings
+  - name: approvals
+  - name: maintenance
+  - name: policies
+  - name: reports
+  - name: ops
+
+paths:
+  /health:
+    get:
+      tags: [ops]
+      operationId: getHealth
+      summary: Liveness / readiness probe
+      security: []
+      responses:
+        '200':
+          description: Service is healthy
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status: { type: string, enum: [ok, degraded] }
+
+  /users/me:
+    get:
+      tags: [users]
+      operationId: getCurrentUser
+      summary: Current user profile (from SSO claims plus local roles)
+      x-roles: [STUDENT, STAFF, RESOURCE_MANAGER, TECHNICIAN, SYSTEM_ADMIN]
+      x-requirements: [FR-AUTH-1, FR-AUTH-2]
+      responses:
+        '200':
+          description: The current user
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/User' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+
+  /users/me/quota:
+    get:
+      tags: [users, policies]
+      operationId: getMyQuota
+      summary: Used and remaining weekly quota per resource category
+      x-roles: [STUDENT, STAFF, RESOURCE_MANAGER, TECHNICIAN, SYSTEM_ADMIN]
+      x-requirements: [FR-POL-3]
+      parameters:
+        - name: week
+          in: query
+          description: ISO week, e.g. 2026-W50. Defaults to the current week.
+          schema: { type: string, pattern: '^\d{4}-W\d{2}$' }
+      responses:
+        '200':
+          description: Quota status
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/QuotaStatus' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+
+  /users/{userId}/certifications:
+    parameters:
+      - $ref: '#/components/parameters/UserId'
+    get:
+      tags: [policies]
+      operationId: listCertifications
+      summary: List a user's certifications (own, or as manager)
+      x-roles: [STUDENT, STAFF, RESOURCE_MANAGER, TECHNICIAN, SYSTEM_ADMIN]
+      x-requirements: [FR-POL-1]
+      responses:
+        '200':
+          description: Certifications
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/Certification' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+    post:
+      tags: [policies]
+      operationId: grantCertification
+      summary: Grant a certification to a user
+      x-roles: [RESOURCE_MANAGER]
+      x-requirements: [FR-POL-1]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [certificationTypeId]
+              properties:
+                certificationTypeId: { type: string, format: uuid }
+                validUntil: { type: [string, 'null'], format: date }
+      responses:
+        '201':
+          description: Granted
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Certification' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /users/{userId}/certifications/{certificationId}:
+    parameters:
+      - $ref: '#/components/parameters/UserId'
+      - name: certificationId
+        in: path
+        required: true
+        schema: { type: string, format: uuid }
+    delete:
+      tags: [policies]
+      operationId: revokeCertification
+      summary: Revoke a certification (soft delete, keeps history)
+      x-roles: [RESOURCE_MANAGER]
+      x-requirements: [FR-POL-1]
+      responses:
+        '204': { description: Revoked }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /resources:
+    get:
+      tags: [resources]
+      operationId: listResources
+      summary: Search the resource catalogue
+      x-roles: [STUDENT, STAFF, RESOURCE_MANAGER, TECHNICIAN, SYSTEM_ADMIN]
+      x-requirements: [FR-RES-2]
+      parameters:
+        - { name: q, in: query, description: Free-text search on name/description, schema: { type: string, maxLength: 100 } }
+        - { name: type, in: query, schema: { $ref: '#/components/schemas/ResourceType' } }
+        - { name: category, in: query, schema: { type: string } }
+        - { name: departmentId, in: query, schema: { type: string, format: uuid } }
+        - { name: location, in: query, schema: { type: string } }
+        - { name: includeRetired, in: query, schema: { type: boolean, default: false } }
+        - $ref: '#/components/parameters/PageCursor'
+        - $ref: '#/components/parameters/PageLimit'
+      responses:
+        '200':
+          description: A page of resources
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items:
+                    type: array
+                    items: { $ref: '#/components/schemas/Resource' }
+                  nextCursor: { type: [string, 'null'] }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+    post:
+      tags: [resources]
+      operationId: createResource
+      summary: Add a resource to the department catalogue
+      x-roles: [RESOURCE_MANAGER]
+      x-requirements: [FR-RES-1]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ResourceInput' }
+      responses:
+        '201':
+          description: Created
+          headers:
+            Location: { schema: { type: string } }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Resource' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '422': { $ref: '#/components/responses/Unprocessable' }
+
+  /resources/{resourceId}:
+    parameters:
+      - $ref: '#/components/parameters/ResourceId'
+    get:
+      tags: [resources]
+      operationId: getResource
+      summary: Resource details including its booking policy
+      x-roles: [STUDENT, STAFF, RESOURCE_MANAGER, TECHNICIAN, SYSTEM_ADMIN]
+      x-requirements: [FR-RES-2, FR-RES-4]
+      responses:
+        '200':
+          description: The resource
+          headers:
+            ETag: { schema: { type: string } }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Resource' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    patch:
+      tags: [resources]
+      operationId: updateResource
+      summary: Update resource attributes or policy (optimistic concurrency via If-Match)
+      x-roles: [RESOURCE_MANAGER]
+      x-requirements: [FR-RES-1]
+      parameters:
+        - { name: If-Match, in: header, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          application/merge-patch+json:
+            schema: { $ref: '#/components/schemas/ResourceInput' }
+      responses:
+        '200':
+          description: Updated
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Resource' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409':
+          description: CAPACITY_BELOW_COMMITTED or RESOURCE_RETIRED
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
+        '412':
+          description: ETag mismatch (resource changed concurrently)
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
+
+  /resources/{resourceId}/retire:
+    parameters:
+      - $ref: '#/components/parameters/ResourceId'
+    post:
+      tags: [resources]
+      operationId: retireResource
+      summary: Retire a resource and cancel its future active bookings
+      x-roles: [RESOURCE_MANAGER]
+      x-requirements: [FR-RES-3]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [reason]
+              properties:
+                reason: { type: string, minLength: 3, maxLength: 500 }
+      responses:
+        '200':
+          description: Retired; returns number of cancelled bookings
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  resource: { $ref: '#/components/schemas/Resource' }
+                  cancelledBookings: { type: integer }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /resources/{resourceId}/availability:
+    parameters:
+      - $ref: '#/components/parameters/ResourceId'
+    get:
+      tags: [availability]
+      operationId: getResourceAvailability
+      summary: Free/busy timeline with remaining capacity (anonymous)
+      x-roles: [STUDENT, STAFF, RESOURCE_MANAGER, TECHNICIAN, SYSTEM_ADMIN]
+      x-requirements: [FR-AVL-1, FR-AVL-3, NFR-PERF-1]
+      parameters:
+        - { name: from, in: query, required: true, schema: { type: string, format: date-time } }
+        - { name: to, in: query, required: true, description: 'Max 31 days after from', schema: { type: string, format: date-time } }
+      responses:
+        '200':
+          description: Contiguous intervals covering [from, to)
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Availability' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '422': { $ref: '#/components/responses/Unprocessable' }
+
+  /availability/search:
+    get:
+      tags: [availability]
+      operationId: searchAvailability
+      summary: Find resources of a category with at least N free units in an interval
+      x-roles: [STUDENT, STAFF, RESOURCE_MANAGER, TECHNICIAN, SYSTEM_ADMIN]
+      x-requirements: [FR-AVL-2, NFR-PERF-1]
+      parameters:
+        - { name: category, in: query, required: true, schema: { type: string } }
+        - { name: start, in: query, required: true, schema: { type: string, format: date-time } }
+        - { name: end, in: query, required: true, schema: { type: string, format: date-time } }
+        - { name: quantity, in: query, schema: { type: integer, minimum: 1, default: 1 } }
+        - { name: departmentId, in: query, schema: { type: string, format: uuid } }
+        - $ref: '#/components/parameters/PageLimit'
+      responses:
+        '200':
+          description: Matching resources
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    resource: { $ref: '#/components/schemas/Resource' }
+                    remainingCapacity: { type: integer }
+        '422': { $ref: '#/components/responses/Unprocessable' }
+
+  /resources/{resourceId}/maintenance-blocks:
+    parameters:
+      - $ref: '#/components/parameters/ResourceId'
+    get:
+      tags: [maintenance]
+      operationId: listMaintenanceBlocks
+      summary: List maintenance blocks of a resource
+      x-roles: [STUDENT, STAFF, RESOURCE_MANAGER, TECHNICIAN, SYSTEM_ADMIN]
+      x-requirements: [FR-MNT-1]
+      responses:
+        '200':
+          description: Maintenance blocks
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/MaintenanceBlock' }
+    post:
+      tags: [maintenance]
+      operationId: createMaintenanceBlock
+      summary: Block a resource for maintenance
+      description: |
+        If active bookings overlap and `confirmCancellations` is false, responds 409 CONFLICTING_BOOKINGS
+        with the affected booking IDs. With `confirmCancellations: true` the block is created and the
+        bookings are cancelled with reason MAINTENANCE in the same transaction (INV-2).
+      x-roles: [RESOURCE_MANAGER, TECHNICIAN]
+      x-requirements: [FR-MNT-1, FR-MNT-2, INV-2]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [start, end, reason]
+              properties:
+                start: { type: string, format: date-time }
+                end: { type: string, format: date-time }
+                reason: { type: string, minLength: 3, maxLength: 500 }
+                confirmCancellations: { type: boolean, default: false }
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/MaintenanceBlock' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '409':
+          description: CONFLICTING_BOOKINGS
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
+        '422': { $ref: '#/components/responses/Unprocessable' }
+
+  /bookings:
+    get:
+      tags: [bookings]
+      operationId: listBookings
+      summary: List bookings (own bookings; managers may filter by their department's resources)
+      x-roles: [STUDENT, STAFF, RESOURCE_MANAGER, TECHNICIAN, SYSTEM_ADMIN]
+      x-requirements: [FR-BKG-5, NFR-PRIV-1]
+      parameters:
+        - { name: state, in: query, schema: { type: array, items: { $ref: '#/components/schemas/BookingState' } }, style: form, explode: false }
+        - { name: resourceId, in: query, description: 'Managers/technicians only; ignored for others (own bookings only)', schema: { type: string, format: uuid } }
+        - { name: from, in: query, schema: { type: string, format: date-time } }
+        - { name: to, in: query, schema: { type: string, format: date-time } }
+        - $ref: '#/components/parameters/PageCursor'
+        - $ref: '#/components/parameters/PageLimit'
+      responses:
+        '200':
+          description: A page of bookings
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items:
+                    type: array
+                    items: { $ref: '#/components/schemas/Booking' }
+                  nextCursor: { type: [string, 'null'] }
+    post:
+      tags: [bookings]
+      operationId: createBooking
+      summary: Request a booking
+      description: |
+        Validates INV-1..INV-4 and BR-1..BR-8 (order defined in business-rules.md §3).
+        Returns CONFIRMED if the resource needs no approval, otherwise PENDING (which holds capacity).
+      x-roles: [STUDENT, STAFF, RESOURCE_MANAGER, TECHNICIAN]
+      x-requirements: [FR-BKG-1, FR-BKG-2, FR-BKG-3, FR-BKG-4, INV-1, INV-3, INV-4, INV-6]
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/BookingRequest' }
+            example:
+              resourceId: 3f9a1c2e-0b7d-4a51-9a39-2c1f7f0d9e11
+              start: '2026-12-08T10:00:00Z'
+              end: '2026-12-08T12:00:00Z'
+              quantity: 2
+              purpose: Training ResNet baseline for thesis
+      responses:
+        '201':
+          description: Booking created (CONFIRMED or PENDING)
+          headers:
+            Location: { schema: { type: string } }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Booking' }
+        '400':
+          description: IDEMPOTENCY_KEY_REQUIRED or malformed body
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403':
+          description: CERTIFICATION_REQUIRED, DEPARTMENT_NOT_ALLOWED, USER_SUSPENDED
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409':
+          description: CAPACITY_EXCEEDED, OVERLAPPING_OWN_BOOKING, RESOURCE_UNDER_MAINTENANCE, RESOURCE_RETIRED
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
+        '422':
+          description: INVALID_INTERVAL, INVALID_QUANTITY, DURATION_OUT_OF_RANGE, OUTSIDE_BOOKING_WINDOW, QUANTITY_TOO_LARGE, QUOTA_EXCEEDED, IDEMPOTENCY_KEY_REUSED
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
+
+  /bookings/{bookingId}:
+    parameters:
+      - $ref: '#/components/parameters/BookingId'
+    get:
+      tags: [bookings]
+      operationId: getBooking
+      summary: Get a booking (owner, or manager/technician of the resource's department)
+      x-roles: [STUDENT, STAFF, RESOURCE_MANAGER, TECHNICIAN, SYSTEM_ADMIN]
+      x-requirements: [FR-BKG-5, NFR-PRIV-1]
+      responses:
+        '200':
+          description: The booking
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Booking' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    patch:
+      tags: [bookings]
+      operationId: rescheduleBooking
+      summary: Change the interval/quantity atomically (cancel-and-rebook semantics)
+      x-roles: [STUDENT, STAFF, RESOURCE_MANAGER, TECHNICIAN]
+      x-requirements: [FR-BKG-7]
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                start: { type: string, format: date-time }
+                end: { type: string, format: date-time }
+                quantity: { type: integer, minimum: 1 }
+      responses:
+        '200':
+          description: Rescheduled; new state follows the approval rule (may become PENDING again)
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Booking' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409':
+          description: Original booking kept unchanged
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
+        '422': { $ref: '#/components/responses/Unprocessable' }
+
+  /bookings/{bookingId}/cancel:
+    parameters:
+      - $ref: '#/components/parameters/BookingId'
+    post:
+      tags: [bookings]
+      operationId: cancelBooking
+      summary: Cancel a PENDING or CONFIRMED booking
+      x-roles: [STUDENT, STAFF, RESOURCE_MANAGER, TECHNICIAN]
+      x-requirements: [FR-BKG-6, BR-9, INV-5]
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                reason: { type: string, maxLength: 500 }
+      responses:
+        '200':
+          description: Cancelled
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Booking' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/InvalidTransition' }
+
+  /bookings/{bookingId}/approve:
+    parameters:
+      - $ref: '#/components/parameters/BookingId'
+    post:
+      tags: [approvals]
+      operationId: approveBooking
+      summary: Approve a PENDING booking (re-checks eligibility)
+      x-roles: [RESOURCE_MANAGER]
+      x-requirements: [FR-APR-2, FR-APR-4, BR-3]
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                comment: { type: string, maxLength: 500 }
+                override: { type: boolean, default: false, description: 'Bypass BR-1, BR-2, BR-5, BR-8 (requires comment)' }
+      responses:
+        '200':
+          description: Confirmed
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Booking' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409':
+          description: INVALID_STATE_TRANSITION or CERTIFICATION_REQUIRED (eligibility lost)
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
+
+  /bookings/{bookingId}/reject:
+    parameters:
+      - $ref: '#/components/parameters/BookingId'
+    post:
+      tags: [approvals]
+      operationId: rejectBooking
+      summary: Reject a PENDING booking (reason required)
+      x-roles: [RESOURCE_MANAGER]
+      x-requirements: [FR-APR-2]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [reason]
+              properties:
+                reason: { type: string, minLength: 3, maxLength: 500 }
+      responses:
+        '200':
+          description: Rejected
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Booking' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/InvalidTransition' }
+        '422':
+          description: REASON_REQUIRED
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
+
+  /bookings/{bookingId}/check-in:
+    parameters:
+      - $ref: '#/components/parameters/BookingId'
+    post:
+      tags: [bookings]
+      operationId: checkInBooking
+      summary: Check in (start-15min .. start+15min)
+      x-roles: [STUDENT, STAFF, RESOURCE_MANAGER, TECHNICIAN]
+      x-requirements: [FR-USE-1]
+      responses:
+        '200':
+          description: Checked in
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Booking' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409':
+          description: CHECK_IN_WINDOW_CLOSED or INVALID_STATE_TRANSITION
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
+
+  /bookings/{bookingId}/check-out:
+    parameters:
+      - $ref: '#/components/parameters/BookingId'
+    post:
+      tags: [bookings]
+      operationId: checkOutBooking
+      summary: Check out; releases remaining time (rounded up to 15 min)
+      x-roles: [STUDENT, STAFF, RESOURCE_MANAGER, TECHNICIAN]
+      x-requirements: [FR-USE-4]
+      responses:
+        '200':
+          description: Completed
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Booking' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/InvalidTransition' }
+
+  /bookings/{bookingId}/audit:
+    parameters:
+      - $ref: '#/components/parameters/BookingId'
+    get:
+      tags: [bookings]
+      operationId: getBookingAudit
+      summary: Audit history of a booking (owner or manager of the department)
+      x-roles: [STUDENT, STAFF, RESOURCE_MANAGER, TECHNICIAN, SYSTEM_ADMIN]
+      x-requirements: [FR-AUD-1, FR-AUD-2, INV-7]
+      responses:
+        '200':
+          description: Chronological audit entries
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/AuditEntry' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /approval-queue:
+    get:
+      tags: [approvals]
+      operationId: getApprovalQueue
+      summary: PENDING bookings for the caller's departments, oldest first
+      x-roles: [RESOURCE_MANAGER]
+      x-requirements: [FR-APR-1]
+      parameters:
+        - $ref: '#/components/parameters/PageCursor'
+        - $ref: '#/components/parameters/PageLimit'
+      responses:
+        '200':
+          description: Pending bookings
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items:
+                    type: array
+                    items: { $ref: '#/components/schemas/Booking' }
+                  nextCursor: { type: [string, 'null'] }
+        '403': { $ref: '#/components/responses/Forbidden' }
+
+  /departments/{departmentId}/quota-rules:
+    parameters:
+      - name: departmentId
+        in: path
+        required: true
+        schema: { type: string, format: uuid }
+    get:
+      tags: [policies]
+      operationId: listQuotaRules
+      summary: Weekly quota rules of a department
+      x-roles: [STUDENT, STAFF, RESOURCE_MANAGER, TECHNICIAN, SYSTEM_ADMIN]
+      x-requirements: [FR-POL-2]
+      responses:
+        '200':
+          description: Quota rules
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/QuotaRule' }
+    put:
+      tags: [policies]
+      operationId: replaceQuotaRules
+      summary: Replace all quota rules of a department
+      x-roles: [RESOURCE_MANAGER]
+      x-requirements: [FR-POL-2]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: array
+              items: { $ref: '#/components/schemas/QuotaRule' }
+      responses:
+        '200':
+          description: Saved
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/QuotaRule' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+
+  /reports/utilization:
+    get:
+      tags: [reports]
+      operationId: getUtilizationReport
+      summary: Monthly utilisation per resource
+      x-roles: [RESOURCE_MANAGER, SYSTEM_ADMIN]
+      x-requirements: [FR-REP-1, FR-REP-2]
+      parameters:
+        - { name: month, in: query, required: true, schema: { type: string, pattern: '^\d{4}-\d{2}$' } }
+        - { name: departmentId, in: query, schema: { type: string, format: uuid } }
+        - { name: resourceId, in: query, schema: { type: string, format: uuid } }
+      responses:
+        '200':
+          description: Report rows
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/UtilizationRow' }
+            text/csv:
+              schema: { type: string }
+        '403': { $ref: '#/components/responses/Forbidden' }
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: OIDC access token issued by the university SSO
+
+  parameters:
+    ResourceId:
+      name: resourceId
+      in: path
+      required: true
+      schema: { type: string, format: uuid }
+    BookingId:
+      name: bookingId
+      in: path
+      required: true
+      schema: { type: string, format: uuid }
+    UserId:
+      name: userId
+      in: path
+      required: true
+      description: User id, or `me`
+      schema: { type: string }
+    IdempotencyKey:
+      name: Idempotency-Key
+      in: header
+      required: true
+      description: Client-generated unique key (e.g. UUIDv4); stored 24 h per user (INV-6)
+      schema: { type: string, minLength: 8, maxLength: 64 }
+    PageCursor:
+      name: cursor
+      in: query
+      schema: { type: string }
+    PageLimit:
+      name: limit
+      in: query
+      schema: { type: integer, minimum: 1, maximum: 100, default: 20 }
+
+  responses:
+    Unauthorized:
+      description: Missing or invalid token
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+    Forbidden:
+      description: Authenticated but not allowed
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+    NotFound:
+      description: Not found (also used instead of 403 to avoid revealing other users' bookings)
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+    Unprocessable:
+      description: Semantically invalid request
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+    InvalidTransition:
+      description: INVALID_STATE_TRANSITION
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+
+  schemas:
+    Role:
+      type: string
+      enum: [STUDENT, STAFF, RESOURCE_MANAGER, TECHNICIAN, SYSTEM_ADMIN]
+
+    User:
+      type: object
+      required: [id, email, displayName, departmentId, baseRole]
+      properties:
+        id: { type: string }
+        email: { type: string, format: email }
+        displayName: { type: string }
+        departmentId: { type: string, format: uuid }
+        baseRole: { type: string, enum: [STUDENT, STAFF] }
+        scopedRoles:
+          type: array
+          items:
+            type: object
+            properties:
+              role: { $ref: '#/components/schemas/Role' }
+              departmentId: { type: string, format: uuid }
+        suspendedUntil: { type: [string, 'null'], format: date-time }
+        strikesLast30Days: { type: integer, minimum: 0 }
+
+    ResourceType:
+      type: string
+      enum: [EQUIPMENT, COMPUTE, ROOM]
+
+    BookingPolicy:
+      type: object
+      properties:
+        minDurationMinutes: { type: integer, minimum: 15, multipleOf: 15, default: 15 }
+        maxDurationMinutes: { type: integer, minimum: 15, multipleOf: 15, default: 240 }
+        bookingWindowDays: { type: integer, minimum: 1, maximum: 365, default: 30 }
+        minLeadTimeMinutes: { type: integer, minimum: 0, default: 0 }
+        requiresApproval: { type: boolean, default: false }
+        maxQuantityPerBooking: { type: [integer, 'null'], minimum: 1, description: 'null = capacity' }
+        cancellationCutoffMinutes: { type: integer, minimum: 0, default: 120 }
+        allowedDepartmentIds:
+          type: array
+          items: { type: string, format: uuid }
+          description: Empty = all departments
+        requiredCertificationTypeId: { type: [string, 'null'], format: uuid }
+
+    ResourceInput:
+      type: object
+      required: [departmentId, name, type, category, capacity]
+      properties:
+        departmentId: { type: string, format: uuid }
+        name: { type: string, minLength: 2, maxLength: 120 }
+        type: { $ref: '#/components/schemas/ResourceType' }
+        category: { type: string, minLength: 2, maxLength: 60, examples: [gpu, microscopy, 3d-printer, seminar-room] }
+        description: { type: string, maxLength: 4000 }
+        location: { type: string, maxLength: 200 }
+        capacity: { type: integer, minimum: 1, maximum: 1024 }
+        policy: { $ref: '#/components/schemas/BookingPolicy' }
+
+    Resource:
+      allOf:
+        - $ref: '#/components/schemas/ResourceInput'
+        - type: object
+          required: [id, status, version]
+          properties:
+            id: { type: string, format: uuid }
+            status: { type: string, enum: [ACTIVE, RETIRED] }
+            version: { type: integer }
+
+    Availability:
+      type: object
+      required: [resourceId, capacity, intervals]
+      properties:
+        resourceId: { type: string, format: uuid }
+        capacity: { type: integer }
+        intervals:
+          type: array
+          items:
+            type: object
+            required: [start, end, remainingCapacity]
+            properties:
+              start: { type: string, format: date-time }
+              end: { type: string, format: date-time }
+              remainingCapacity: { type: integer, minimum: 0 }
+              maintenance: { type: boolean, default: false }
+
+    BookingState:
+      type: string
+      enum: [PENDING, CONFIRMED, CHECKED_IN, COMPLETED, REJECTED, CANCELLED, EXPIRED, NO_SHOW]
+
+    BookingRequest:
+      type: object
+      required: [resourceId, start, end]
+      properties:
+        resourceId: { type: string, format: uuid }
+        start: { type: string, format: date-time }
+        end: { type: string, format: date-time }
+        quantity: { type: integer, minimum: 1, default: 1 }
+        purpose: { type: string, maxLength: 500 }
+        onBehalfOfUserId:
+          type: string
+          description: Managers only, with override (OQ-8)
+        override: { type: boolean, default: false }
+        overrideReason: { type: string, maxLength: 500 }
+
+    Booking:
+      type: object
+      required: [id, resourceId, userId, start, end, quantity, state, createdAt, updatedAt]
+      properties:
+        id: { type: string, format: uuid }
+        resourceId: { type: string, format: uuid }
+        userId: { type: string }
+        start: { type: string, format: date-time }
+        end: { type: string, format: date-time }
+        quantity: { type: integer, minimum: 1 }
+        purpose: { type: string }
+        state: { $ref: '#/components/schemas/BookingState' }
+        cancelReason: { type: [string, 'null'], enum: [USER, MANAGER, MAINTENANCE, RESOURCE_RETIRED, null] }
+        lateCancellation: { type: boolean, default: false }
+        decisionComment: { type: [string, 'null'] }
+        expiresAt: { type: [string, 'null'], format: date-time, description: 'Only for PENDING' }
+        createdAt: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time }
+        version: { type: integer }
+
+    MaintenanceBlock:
+      type: object
+      required: [id, resourceId, start, end, reason]
+      properties:
+        id: { type: string, format: uuid }
+        resourceId: { type: string, format: uuid }
+        start: { type: string, format: date-time }
+        end: { type: string, format: date-time }
+        reason: { type: string }
+        createdBy: { type: string }
+        cancelledBookingIds:
+          type: array
+          items: { type: string, format: uuid }
+
+    Certification:
+      type: object
+      required: [id, userId, certificationTypeId, grantedBy, grantedAt]
+      properties:
+        id: { type: string, format: uuid }
+        userId: { type: string }
+        certificationTypeId: { type: string, format: uuid }
+        certificationName: { type: string }
+        grantedBy: { type: string }
+        grantedAt: { type: string, format: date-time }
+        validUntil: { type: [string, 'null'], format: date }
+        revokedAt: { type: [string, 'null'], format: date-time }
+
+    QuotaRule:
+      type: object
+      required: [category, role, hoursPerWeek]
+      properties:
+        category: { type: string }
+        role: { type: string, enum: [STUDENT, STAFF] }
+        hoursPerWeek: { type: number, minimum: 0 }
+
+    QuotaStatus:
+      type: object
+      required: [category, limitHours, usedHours, remainingHours]
+      properties:
+        category: { type: string }
+        week: { type: string }
+        limitHours: { type: number }
+        usedHours: { type: number }
+        remainingHours: { type: number }
+
+    AuditEntry:
+      type: object
+      required: [id, bookingId, actorId, at, toState]
+      properties:
+        id: { type: string, format: uuid }
+        bookingId: { type: string, format: uuid }
+        actorId: { type: string, description: 'User id or "system"' }
+        at: { type: string, format: date-time }
+        fromState: { oneOf: [{ $ref: '#/components/schemas/BookingState' }, { type: 'null' }] }
+        toState: { $ref: '#/components/schemas/BookingState' }
+        reason: { type: [string, 'null'] }
+        override: { type: boolean, default: false }
+
+    UtilizationRow:
+      type: object
+      properties:
+        resourceId: { type: string, format: uuid }
+        resourceName: { type: string }
+        month: { type: string }
+        availableHours: { type: number }
+        bookedHours: { type: number }
+        usedHours: { type: number }
+        noShowHours: { type: number }
+        utilizationRate: { type: number, minimum: 0, maximum: 1 }
+
+    Problem:
+      type: object
+      description: RFC 9457 Problem Details
+      required: [type, title, status, code]
+      properties:
+        type: { type: string, format: uri-reference }
+        title: { type: string }
+        status: { type: integer }
+        detail: { type: string }
+        instance: { type: string }
+        code:
+          type: string
+          enum:
+            - VALIDATION_ERROR
+            - IDEMPOTENCY_KEY_REQUIRED
+            - IDEMPOTENCY_KEY_REUSED
+            - INVALID_INTERVAL
+            - INVALID_QUANTITY
+            - RANGE_TOO_LARGE
+            - DURATION_OUT_OF_RANGE
+            - OUTSIDE_BOOKING_WINDOW
+            - QUANTITY_TOO_LARGE
+            - QUOTA_EXCEEDED
+            - CERTIFICATION_REQUIRED
+            - DEPARTMENT_NOT_ALLOWED
+            - USER_SUSPENDED
+            - RESOURCE_RETIRED
+            - RESOURCE_UNDER_MAINTENANCE
+            - CAPACITY_EXCEEDED
+            - CAPACITY_BELOW_COMMITTED
+            - OVERLAPPING_OWN_BOOKING
+            - INVALID_STATE_TRANSITION
+            - CHECK_IN_WINDOW_CLOSED
+            - CONFLICTING_BOOKINGS
+            - REASON_REQUIRED
+            - FORBIDDEN
+            - NOT_FOUND
+            - UNAUTHENTICATED
+        correlationId: { type: string, description: 'Same as X-Correlation-ID response header (NFR-OBS-1)' }
+        details:
+          type: object
+          additionalProperties: true
+          description: 'Code-specific data, e.g. conflictingBookingIds, remainingCapacity'
