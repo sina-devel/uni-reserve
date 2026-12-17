@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>UniReserve</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header>
+    <h1>UniReserve <small>GPU reservation</small></h1>
+    <div id="session"></div>
+  </header>
+
+  <main>
+    <section id="signed-out" hidden>
+      <p>Sign in with the university SSO to search GPU nodes and book GPUs.</p>
+      <p class="hint">Local test users: alice / alice, bob / bob (students), maria / maria (Resource Manager), carl / carl (Cluster Operator).</p>
+      <button id="login">Sign in</button>
+    </section>
+
+    <div id="app" hidden>
+      <div id="message" role="status" hidden></div>
+
+      <section>
+        <h2>GPU nodes</h2>
+        <table id="nodes">
+          <thead><tr><th>Node</th><th>GPU class</th><th>Model</th><th>GPUs</th><th>Policy</th><th></th></tr></thead>
+          <tbody></tbody>
+        </table>
+      </section>
+
+      <section id="node-detail" hidden>
+        <h2>Availability of <span id="node-name"></span></h2>
+        <label>Day <input type="date" id="day"></label>
+        <table id="availability">
+          <thead><tr><th>From</th><th>To</th><th>Free GPUs</th></tr></thead>
+          <tbody></tbody>
+        </table>
+
+        <h3>Book GPUs</h3>
+        <form id="book-form">
+          <label>Start <select id="start-time"></select></label>
+          <label>Duration
+            <select id="duration">
+              <option value="60">1 h</option><option value="120" selected>2 h</option>
+              <option value="180">3 h</option><option value="240">4 h</option>
+            </select>
+          </label>
+          <label>GPUs <input type="number" id="quantity" min="1" value="1"></label>
+          <label class="wide">Purpose <input type="text" id="purpose" maxlength="500" placeholder="e.g. thesis experiment"></label>
+          <button type="submit">Book</button>
+        </form>
+      </section>
+
+      <section>
+        <h2>My bookings</h2>
+        <table id="bookings">
+          <thead><tr><th>Node</th><th>When (local time)</th><th>GPUs</th><th>State</th><th></th></tr></thead>
+          <tbody></tbody>
+        </table>
+      </section>
+
+      <section>
+        <h2>My weekly GPU-hours</h2>
+        <ul id="quota"></ul>
+      </section>
+
+      <section id="approvals" hidden>
+        <h2>Approval queue</h2>
+        <table id="queue">
+          <thead><tr><th>Node</th><th>When (local time)</th><th>GPUs</th><th>Requested by</th><th></th></tr></thead>
+          <tbody></tbody>
+        </table>
+      </section>
+    </div>
+  </main>
+
+  <footer>Mission 02 · thin web client; the API contract is in <a href="/api/v1/docs">/api/v1/docs</a></footer>
+  <script src="app.js"></script>
+</body>
+</html>

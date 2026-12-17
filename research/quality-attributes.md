@@ -1,7 +1,7 @@
 # UniReserve: Quality Attributes
 
 > Mission 01 (*Architecture Under Pressure*) · Version 0.1 · Status: Draft for team review · Last updated: 2026-12-14
-> Scope: GPU reservation only (see [`requirements.md`](requirements.md) v0.2, §0)
+> Scope: GPU reservation only (see [`requirements.md`](../docs/requirements.md) v0.2, §0)
 
 This document turns the NFRs and quality attribute scenarios from Mission 00 into **architecture drivers**. It has three parts:
 
@@ -9,13 +9,13 @@ This document turns the NFRs and quality attribute scenarios from Mission 00 int
 2. a **utility tree** that rates every scenario by importance and difficulty,
 3. a **trade-off analysis**, with sensitivity points, trade-off points and risks.
 
-Together they are the evidence base for [`ADR-001`](adr/ADR-001.md) and the later ADRs. Mission 13 (ATAM) reuses the utility tree and the risk list directly.
+Together they are the evidence base for [`ADR-001`](../docs/adr/ADR-001.md) and the later ADRs. Mission 13 (ATAM) reuses the utility tree and the risk list directly.
 
 Related documents:
 
-- [`specifications/quality-attribute-scenarios.md`](specifications/quality-attribute-scenarios.md): the six-part scenarios QAS-1…9 (Mission 00)
-- [`requirements.md`](requirements.md) §6 (NFRs) and §8 (architecturally significant requirements, ASR-1…9)
-- [`architecture.md`](architecture.md), [`adr/`](adr/): the decisions these drivers support
+- [`specifications/quality-attribute-scenarios.md`](../docs/specifications/quality-attribute-scenarios.md): the six-part scenarios QAS-1…9 (Mission 00)
+- [`requirements.md`](../docs/requirements.md) §6 (NFRs) and §8 (architecturally significant requirements, ASR-1…9)
+- [`architecture.md`](../docs/architecture.md), [`adr/`](../docs/adr/): the decisions these drivers support
 
 All numbers marked **(est.)** are back-of-envelope estimates. They are hypotheses to verify with measurements in Mission 02 (baseline) and Mission 06 (performance), not facts.
 
@@ -77,7 +77,7 @@ We separate **constraints** (never traded away) from **ranked attributes** (trad
 
 Testability is not ranked. It is an **enabler**: QAS-13 is cheap and needed for every test family in Mission 12.
 
-**Changes vs. the v0.1 initial ranking** ([`requirements.md`](requirements.md) §6.1): the order is the same. Consistency moved from "rank 1" to constraint K-1, and Security was made explicit as K-2. In practice, consistency is never traded against anything, so listing it as rank 1 hid that.
+**Changes vs. the v0.1 initial ranking** ([`requirements.md`](../docs/requirements.md) §6.1): the order is the same. Consistency moved from "rank 1" to constraint K-1, and Security was made explicit as K-2. In practice, consistency is never traded against anything, so listing it as rank 1 hid that.
 
 ### 3.3 Conflict resolution rules
 
@@ -147,7 +147,7 @@ Utility
 
 ## 5. New and revised scenarios (six-part)
 
-Copy these into [`specifications/quality-attribute-scenarios.md`](specifications/quality-attribute-scenarios.md) once reviewed.
+Copy these into [`specifications/quality-attribute-scenarios.md`](../docs/specifications/quality-attribute-scenarios.md) once reviewed.
 
 ### 5.1 QAS-1 (revised): Availability and GPU search under peak load → NFR-PERF-1
 

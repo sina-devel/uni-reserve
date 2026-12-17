@@ -1,0 +1,113 @@
+# UniReserve local environment (Mission 02, NFR-PORT-1).
+#
+#   docker compose up --build          # from the repository root (compose.yaml includes this file)
+#
+#   http://localhost:8080        web client (log in as alice/alice, bob/bob, maria/maria, carl/carl)
+#   http://localhost:8000/api/v1/docs   API (Swagger UI)
+#   http://localhost:8025        Mailpit (sent notifications)
+#   http://localhost:8081        Keycloak (admin/admin), stands in for the university SSO
+#
+# Profiles: `cache` adds Redis (ADR-003, not used yet); `test` adds the test runner.
+
+name: unireserve
+
+x-app-env: &app-env
+  UNIRESERVE_DATABASE_URL: postgresql+psycopg://unireserve:unireserve@postgres:5432/unireserve
+  # The issuer is the URL the browser uses; the JWKS URL is what containers can reach.
+  UNIRESERVE_OIDC_ISSUER: http://localhost:8081/realms/unireserve
+  UNIRESERVE_OIDC_AUDIENCE: unireserve-api
+  UNIRESERVE_OIDC_JWKS_URL: http://keycloak:8080/realms/unireserve/protocol/openid-connect/certs
+  UNIRESERVE_SMTP_HOST: mailpit
+  UNIRESERVE_SMTP_PORT: "1025"
+  UNIRESERVE_MAIL_FROM: unireserve@uni.example
+
+services:
+  postgres:
+    image: postgres:16
+    environment:
+      POSTGRES_USER: unireserve
+      POSTGRES_PASSWORD: unireserve
+      POSTGRES_DB: unireserve
+    ports: ["5432:5432"]
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./postgres/init-test-db.sql:/docker-entrypoint-initdb.d/init-test-db.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U unireserve -d unireserve"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+  migrate:
+    build: { context: ../.., target: runtime }
+    image: unireserve:local
+    environment: *app-env
+    command: ["sh", "-c", "alembic upgrade head && python -m scripts.seed"]
+    depends_on:
+      postgres: { condition: service_healthy }
+
+  api:
+    image: unireserve:local
+    environment: *app-env
+    ports: ["8000:8000"]
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+      keycloak: { condition: service_started }
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/api/v1/health')"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  worker:
+    image: unireserve:local
+    environment: *app-env
+    command: ["python", "-m", "workers.main"]
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+      mailpit: { condition: service_started }
+
+  frontend:
+    image: nginx:1.27-alpine
+    ports: ["8080:80"]
+    volumes:
+      - ../../frontend:/usr/share/nginx/html:ro
+      - ./nginx/default.conf:/etc/nginx/conf.d/default.conf:ro
+    depends_on:
+      api: { condition: service_healthy }
+
+  keycloak:
+    image: quay.io/keycloak/keycloak:26.0.7
+    command: ["start-dev", "--import-realm"]
+    environment:
+      KC_BOOTSTRAP_ADMIN_USERNAME: admin
+      KC_BOOTSTRAP_ADMIN_PASSWORD: admin
+      KC_HOSTNAME: http://localhost:8081
+      KC_HOSTNAME_BACKCHANNEL_DYNAMIC: "true"
+      KC_HTTP_ENABLED: "true"
+      KC_HEALTH_ENABLED: "true"
+    ports: ["8081:8080"]
+    volumes:
+      - ./keycloak/realm-unireserve.json:/opt/keycloak/data/import/realm-unireserve.json:ro
+
+  mailpit:
+    image: axllent/mailpit:v1.21
+    ports: ["8025:8025", "1025:1025"]
+
+  redis:
+    image: redis:7.4-alpine
+    profiles: ["cache"]
+    ports: ["6379:6379"]
+
+  tests:
+    profiles: ["test"]
+    build: { context: ../.., target: dev }
+    image: unireserve:dev
+    environment:
+      UNIRESERVE_DATABASE_URL: postgresql+psycopg://unireserve:unireserve@postgres:5432/unireserve_test
+    command: ["pytest", "tests/unit", "tests/integration"]
+    depends_on:
+      postgres: { condition: service_healthy }
+
+volumes:
+  pgdata:
