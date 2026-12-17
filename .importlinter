@@ -1,0 +1,70 @@
+; Module boundaries of the modular monolith (ADR-001 §3.2). Run: lint-imports
+; A violation fails CI. tests/unit/test_module_boundaries.py adds the "public api.py only" rule.
+
+[importlinter]
+root_packages =
+    services
+    app
+    workers
+include_external_packages = False
+
+[importlinter:contract:layers]
+name = Domain layers: booking -> policy -> catalog -> identity (acyclic)
+type = layers
+layers =
+    services.booking
+    services.policy
+    services.catalog
+    services.identity
+    services.platform
+
+[importlinter:contract:leaf-modules]
+name = audit and notification depend on nothing but platform
+type = forbidden
+source_modules =
+    services.audit
+    services.notification
+forbidden_modules =
+    services.identity
+    services.catalog
+    services.policy
+    services.booking
+
+[importlinter:contract:policy-never-imports-booking]
+name = policy never imports booking (UsageReader port instead, ADR-001 rule 3)
+type = forbidden
+source_modules =
+    services.policy
+forbidden_modules =
+    services.booking
+
+[importlinter:contract:catalog-never-imports-booking]
+name = catalog never imports booking (booking owns all commitment changes, ADR-001 rule 4)
+type = forbidden
+source_modules =
+    services.catalog
+forbidden_modules =
+    services.booking
+    services.policy
+
+[importlinter:contract:platform-is-shared-kernel]
+name = platform imports no domain module
+type = forbidden
+source_modules =
+    services.platform
+forbidden_modules =
+    services.identity
+    services.catalog
+    services.policy
+    services.booking
+    services.audit
+    services.notification
+
+[importlinter:contract:domain-does-not-know-entry-points]
+name = domain modules never import app or workers
+type = forbidden
+source_modules =
+    services
+forbidden_modules =
+    app
+    workers

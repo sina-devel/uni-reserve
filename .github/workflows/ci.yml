@@ -1,0 +1,83 @@
+# CI: build + test on every push and pull request (Mission 02).
+# ci/workflow.yml is a symlink to this file (course deliverable path).
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  lint:
+    name: Lint and module boundaries
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -e ".[dev]"
+      - name: Ruff
+        run: |
+          ruff check .
+          ruff format --check .
+      - name: Import contracts (ADR-001 §3.2)
+        run: lint-imports
+
+  test:
+    name: Unit, integration and race tests
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: unireserve
+          POSTGRES_PASSWORD: unireserve
+          POSTGRES_DB: unireserve_test
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U unireserve"
+          --health-interval 2s
+          --health-timeout 3s
+          --health-retries 30
+    env:
+      UNIRESERVE_DATABASE_URL: postgresql+psycopg://unireserve:unireserve@localhost:5432/unireserve_test
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -e ".[dev]"
+      - name: Unit tests
+        run: pytest tests/unit
+      - name: Integration tests (real PostgreSQL, migrations included)
+        run: pytest tests/integration
+      - name: QAS-3 race for the last GPU (5 runs x 200 requests, 2 API workers)
+        env:
+          RACE_RUNS: "5"
+          RACE_REPORT: race-report.json
+        run: pytest -s tests/load
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: race-report
+          path: race-report.json
+          if-no-files-found: ignore
+
+  build:
+    name: Build images
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compose file is valid
+        run: docker compose config --quiet
+      - name: Runtime image (api + worker)
+        run: docker build --target runtime -t unireserve:${{ github.sha }} .
+      - name: Test image
+        run: docker build --target dev -t unireserve-dev:${{ github.sha }} .
