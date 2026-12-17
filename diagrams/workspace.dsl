@@ -23,7 +23,7 @@ workspace "UniReserve" "GPU reservation system for the university (Software Engi
             api = container "API" "Stateless REST API (OpenAPI 3.1). Modular monolith (ADR-001); scales out in M07." "Python 3.12, FastAPI, Uvicorn" {
                 identity = component "identity" "Users, SSO claim mapping, scoped roles, authorisation policy." "Python module"
                 catalog = component "catalog" "GPU nodes: descriptive attributes, GPU class, booking policy." "Python module"
-                policy = component "policy" "Validator chain (BR-1…BR-10), certifications, quota rules, strikes. Defines the UsageReader port." "Python module"
+                policy = component "policy" "Validator chain (BR-1…BR-8), certifications, GPU-hour quotas; strikes and suspension (BR-10) later. Defines the UsageReader port." "Python module"
                 booking = component "booking" "Bookings, state machine, availability, approvals, claim/release, maintenance, retire, capacity changes." "Python module"
                 audit = component "audit" "Append-only audit entries, written in the caller's transaction." "Python module"
                 notification = component "notification" "Outbox table, message templates, mail delivery." "Python module"

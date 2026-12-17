@@ -1,0 +1,458 @@
+{
+  "scenario": "QAS-3",
+  "concurrency": 200,
+  "apiWorkers": 2,
+  "runs": [
+    {
+      "run": 1,
+      "outcomes": {
+        "201 CONFIRMED": 1,
+        "409 CAPACITY_EXCEEDED": 199
+      },
+      "seconds": 4.095,
+      "gpus": 8
+    },
+    {
+      "run": 2,
+      "outcomes": {
+        "201 CONFIRMED": 1,
+        "409 CAPACITY_EXCEEDED": 199
+      },
+      "seconds": 3.612,
+      "gpus": 8
+    },
+    {
+      "run": 3,
+      "outcomes": {
+        "201 CONFIRMED": 1,
+        "409 CAPACITY_EXCEEDED": 199
+      },
+      "seconds": 3.698,
+      "gpus": 8
+    },
+    {
+      "run": 4,
+      "outcomes": {
+        "201 CONFIRMED": 1,
+        "409 CAPACITY_EXCEEDED": 199
+      },
+      "seconds": 3.477,
+      "gpus": 8
+    },
+    {
+      "run": 5,
+      "outcomes": {
+        "201 CONFIRMED": 1,
+        "409 CAPACITY_EXCEEDED": 199
+      },
+      "seconds": 2.516,
+      "gpus": 8
+    },
+    {
+      "run": 6,
+      "outcomes": {
+        "201 CONFIRMED": 1,
+        "409 CAPACITY_EXCEEDED": 199
+      },
+      "seconds": 1.307,
+      "gpus": 8
+    },
+    {
+      "run": 7,
+      "outcomes": {
+        "201 CONFIRMED": 1,
+        "409 CAPACITY_EXCEEDED": 199
+      },
+      "seconds": 1.572,
+      "gpus": 8
+    },
+    {
+      "run": 8,
+      "outcomes": {
+        "201 CONFIRMED": 1,
+        "409 CAPACITY_EXCEEDED": 199
+      },
+      "seconds": 3.448,
+      "gpus": 8
+    },
+    {
+      "run": 9,
+      "outcomes": {
+        "201 CONFIRMED": 1,
+        "409 CAPACITY_EXCEEDED": 199
+      },
+      "seconds": 3.729,
+      "gpus": 8
+    },
+    {
+      "run": 10,
+      "outcomes": {
+        "201 CONFIRMED": 1,
+        "409 CAPACITY_EXCEEDED": 199
+      },
+      "seconds": 1.427,
+      "gpus": 8
+    },
+    {
+      "run": 11,
+      "outcomes": {
+        "201 CONFIRMED": 1,
+        "409 CAPACITY_EXCEEDED": 199
+      },
+      "seconds": 3.965,
+      "gpus": 8
+    },
+    {
+      "run": 12,
+      "outcomes": {
+        "201 CONFIRMED": 1,
+        "409 CAPACITY_EXCEEDED": 199
+      },
+      "seconds": 2.782,
+      "gpus": 8
+    },
+    {
+      "run": 13,
+      "outcomes": {
+        "201 CONFIRMED": 1,
+        "409 CAPACITY_EXCEEDED": 199
+      },
+      "seconds": 1.355,
+      "gpus": 8
+    },
+    {
+      "run": 14,
+      "outcomes": {
+        "201 CONFIRMED": 1,
+        "409 CAPACITY_EXCEEDED": 199
+      },
+      "seconds": 3.3,
+      "gpus": 8
+    },
+    {
+      "run": 15,
+      "outcomes": {
+        "201 CONFIRMED": 1,
+        "409 CAPACITY_EXCEEDED": 199
+      },
+      "seconds": 3.28,
+      "gpus": 8
+    },
+    {
+      "run": 16,
+      "outcomes": {
+        "201 CONFIRMED": 1,
+        "409 CAPACITY_EXCEEDED": 199
+      },
+      "seconds": 2.383,
+      "gpus": 8
+    },
+    {
+      "run": 17,
+      "outcomes": {
+        "201 CONFIRMED": 1,
+        "409 CAPACITY_EXCEEDED": 199
+      },
+      "seconds": 4.259,
+      "gpus": 8
+    },
+    {
+      "run": 18,
+      "outcomes": {
+        "201 CONFIRMED": 1,
+        "409 CAPACITY_EXCEEDED": 199
+      },
+      "seconds": 3.648,
+      "gpus": 8
+    },
+    {
+      "run": 19,
+      "outcomes": {
+        "201 CONFIRMED": 1,
+        "409 CAPACITY_EXCEEDED": 199
+      },
+      "seconds": 2.237,
+      "gpus": 8
+    },
+    {
+      "run": 20,
+      "outcomes": {
+        "201 CONFIRMED": 1,
+        "409 CAPACITY_EXCEEDED": 199
+      },
+      "seconds": 2.944,
+      "gpus": 8
+    },
+    {
+      "run": 21,
+      "outcomes": {
+        "201 CONFIRMED": 1,
+        "409 CAPACITY_EXCEEDED": 199
+      },
+      "seconds": 3.667,
+      "gpus": 8
+    },
+    {
+      "run": 22,
+      "outcomes": {
+        "201 CONFIRMED": 1,
+        "409 CAPACITY_EXCEEDED": 199
+      },
+      "seconds": 3.55,
+      "gpus": 8
+    },
+    {
+      "run": 23,
+      "outcomes": {
+        "201 CONFIRMED": 1,
+        "409 CAPACITY_EXCEEDED": 199
+      },
+      "seconds": 3.102,
+      "gpus": 8
+    },
+    {
+      "run": 24,
+      "outcomes": {
+        "201 CONFIRMED": 1,
+        "409 CAPACITY_EXCEEDED": 199
+      },
+      "seconds": 3.646,
+      "gpus": 8
+    },
+    {
+      "run": 25,
+      "outcomes": {
+        "201 CONFIRMED": 1,
+        "409 CAPACITY_EXCEEDED": 199
+      },
+      "seconds": 3.708,
+      "gpus": 8
+    },
+    {
+      "run": 26,
+      "outcomes": {
+        "201 CONFIRMED": 1,
+        "409 CAPACITY_EXCEEDED": 199
+      },
+      "seconds": 3.711,
+      "gpus": 8
+    },
+    {
+      "run": 27,
+      "outcomes": {
+        "201 CONFIRMED": 1,
+        "409 CAPACITY_EXCEEDED": 199
+      },
+      "seconds": 3.609,
+      "gpus": 8
+    },
+    {
+      "run": 28,
+      "outcomes": {
+        "201 CONFIRMED": 1,
+        "409 CAPACITY_EXCEEDED": 199
+      },
+      "seconds": 1.316,
+      "gpus": 8
+    },
+    {
+      "run": 29,
+      "outcomes": {
+        "201 CONFIRMED": 1,
+        "409 CAPACITY_EXCEEDED": 199
+      },
+      "seconds": 2.918,
+      "gpus": 8
+    },
+    {
+      "run": 30,
+      "outcomes": {
+        "201 CONFIRMED": 1,
+        "409 CAPACITY_EXCEEDED": 199
+      },
+      "seconds": 2.475,
+      "gpus": 8
+    },
+    {
+      "run": 31,
+      "outcomes": {
+        "201 CONFIRMED": 1,
+        "409 CAPACITY_EXCEEDED": 199
+      },
+      "seconds": 3.946,
+      "gpus": 8
+    },
+    {
+      "run": 32,
+      "outcomes": {
+        "201 CONFIRMED": 1,
+        "409 CAPACITY_EXCEEDED": 199
+      },
+      "seconds": 3.625,
+      "gpus": 8
+    },
+    {
+      "run": 33,
+      "outcomes": {
+        "201 CONFIRMED": 1,
+        "409 CAPACITY_EXCEEDED": 199
+      },
+      "seconds": 3.453,
+      "gpus": 8
+    },
+    {
+      "run": 34,
+      "outcomes": {
+        "201 CONFIRMED": 1,
+        "409 CAPACITY_EXCEEDED": 199
+      },
+      "seconds": 3.544,
+      "gpus": 8
+    },
+    {
+      "run": 35,
+      "outcomes": {
+        "201 CONFIRMED": 1,
+        "409 CAPACITY_EXCEEDED": 199
+      },
+      "seconds": 2.812,
+      "gpus": 8
+    },
+    {
+      "run": 36,
+      "outcomes": {
+        "201 CONFIRMED": 1,
+        "409 CAPACITY_EXCEEDED": 199
+      },
+      "seconds": 3.283,
+      "gpus": 8
+    },
+    {
+      "run": 37,
+      "outcomes": {
+        "201 CONFIRMED": 1,
+        "409 CAPACITY_EXCEEDED": 199
+      },
+      "seconds": 3.459,
+      "gpus": 8
+    },
+    {
+      "run": 38,
+      "outcomes": {
+        "201 CONFIRMED": 1,
+        "409 CAPACITY_EXCEEDED": 199
+      },
+      "seconds": 2.993,
+      "gpus": 8
+    },
+    {
+      "run": 39,
+      "outcomes": {
+        "201 CONFIRMED": 1,
+        "409 CAPACITY_EXCEEDED": 199
+      },
+      "seconds": 3.71,
+      "gpus": 8
+    },
+    {
+      "run": 40,
+      "outcomes": {
+        "201 CONFIRMED": 1,
+        "409 CAPACITY_EXCEEDED": 199
+      },
+      "seconds": 3.032,
+      "gpus": 8
+    },
+    {
+      "run": 41,
+      "outcomes": {
+        "201 CONFIRMED": 1,
+        "409 CAPACITY_EXCEEDED": 199
+      },
+      "seconds": 3.404,
+      "gpus": 8
+    },
+    {
+      "run": 42,
+      "outcomes": {
+        "201 CONFIRMED": 1,
+        "409 CAPACITY_EXCEEDED": 199
+      },
+      "seconds": 4.012,
+      "gpus": 8
+    },
+    {
+      "run": 43,
+      "outcomes": {
+        "201 CONFIRMED": 1,
+        "409 CAPACITY_EXCEEDED": 199
+      },
+      "seconds": 2.227,
+      "gpus": 8
+    },
+    {
+      "run": 44,
+      "outcomes": {
+        "201 CONFIRMED": 1,
+        "409 CAPACITY_EXCEEDED": 199
+      },
+      "seconds": 3.536,
+      "gpus": 8
+    },
+    {
+      "run": 45,
+      "outcomes": {
+        "201 CONFIRMED": 1,
+        "409 CAPACITY_EXCEEDED": 199
+      },
+      "seconds": 3.185,
+      "gpus": 8
+    },
+    {
+      "run": 46,
+      "outcomes": {
+        "201 CONFIRMED": 1,
+        "409 CAPACITY_EXCEEDED": 199
+      },
+      "seconds": 3.521,
+      "gpus": 8
+    },
+    {
+      "run": 47,
+      "outcomes": {
+        "201 CONFIRMED": 1,
+        "409 CAPACITY_EXCEEDED": 199
+      },
+      "seconds": 1.794,
+      "gpus": 8
+    },
+    {
+      "run": 48,
+      "outcomes": {
+        "201 CONFIRMED": 1,
+        "409 CAPACITY_EXCEEDED": 199
+      },
+      "seconds": 3.619,
+      "gpus": 8
+    },
+    {
+      "run": 49,
+      "outcomes": {
+        "201 CONFIRMED": 1,
+        "409 CAPACITY_EXCEEDED": 199
+      },
+      "seconds": 3.267,
+      "gpus": 8
+    },
+    {
+      "run": 50,
+      "outcomes": {
+        "201 CONFIRMED": 1,
+        "409 CAPACITY_EXCEEDED": 199
+      },
+      "seconds": 3.183,
+      "gpus": 8
+    }
+  ],
+  "recordedAt": "2026-12-17T08:39:38.633546+00:00"
+}
