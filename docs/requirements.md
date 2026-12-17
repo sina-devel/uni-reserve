@@ -8,7 +8,7 @@ UniReserve is our instance of the course reference system (CampusFlow in the lab
 Related documents:
 
 - [`acceptance-criteria.md`](acceptance-criteria.md): user stories with Gherkin acceptance criteria (**needs v0.2 update, see §9**)
-- [`quality-attributes.md`](quality-attributes.md): quality attribute priorities, utility tree, trade-offs (Mission 01)
+- [`quality-attributes.md`](../research/quality-attributes.md): quality attribute priorities, utility tree, trade-offs (Mission 01)
 - [`architecture.md`](architecture.md) and [`adr/`](adr/): architecture and decisions (Mission 01)
 - [`specifications/`](specifications/): OpenAPI contract, business rules and invariants, quality attribute scenarios
 - [`traceability-matrix.md`](traceability-matrix.md): requirement → story → API → design → code → test
@@ -272,7 +272,7 @@ Full definitions, rationale and enforcement points are in [`specifications/busin
 
 ## 6. Non-functional requirements
 
-Each NFR is refined into a measurable six-part scenario in [`specifications/quality-attribute-scenarios.md`](specifications/quality-attribute-scenarios.md). Prioritisation and trade-offs are in [`quality-attributes.md`](quality-attributes.md) (Mission 01).
+Each NFR is refined into a measurable six-part scenario in [`specifications/quality-attribute-scenarios.md`](specifications/quality-attribute-scenarios.md). Prioritisation and trade-offs are in [`quality-attributes.md`](../research/quality-attributes.md) (Mission 01).
 
 | ID | Quality attribute | Requirement | Scenario |
 |----|-------------------|-------------|----------|

@@ -8,7 +8,7 @@ This document describes the initial architecture of UniReserve and why it looks 
 | Read this together with | For |
 |-------------------------|-----|
 | [`requirements.md`](requirements.md) §8 | ASR-1…ASR-9 |
-| [`quality-attributes.md`](quality-attributes.md) | Priorities, utility tree, trade-offs T-1…T-6, risks R-1…R-5 |
+| [`quality-attributes.md`](../research/quality-attributes.md) | Priorities, utility tree, trade-offs T-1…T-6, risks R-1…R-5 |
 | [`adr/ADR-001.md`](adr/ADR-001.md) | Architecture style: modular monolith |
 | [`specifications/business-rules.md`](specifications/business-rules.md) | State machine, invariants, validation order |
 | [`../diagrams/workspace.dsl`](../diagrams/workspace.dsl) | C4 model source (Structurizr DSL) |
@@ -27,7 +27,7 @@ This document describes the initial architecture of UniReserve and why it looks 
 | **4 Observability** | QAS-9 | Correlation IDs, RED metrics, invariant checker from the start |
 | **5 Scalability** | QAS-4 | Stateless API that scales horizontally; booking core unchanged |
 
-**Main pressure:** with the GPU scope, users grow ~1,000× but GPUs only ~40×. The architecture is under pressure from **many concurrent writes on few database rows** (popular nodes at slot release), not from data volume ([`quality-attributes.md`](quality-attributes.md) §1).
+**Main pressure:** with the GPU scope, users grow ~1,000× but GPUs only ~40×. The architecture is under pressure from **many concurrent writes on few database rows** (popular nodes at slot release), not from data volume ([`quality-attributes.md`](../research/quality-attributes.md) §1).
 
 **Constraints:** course stack (FastAPI, PostgreSQL, Redis; RabbitMQ only from Mission 08; Docker → Kubernetes), one `docker compose up` (NFR-PORT-1), small team, one semester.
 
@@ -66,7 +66,7 @@ The Mission 01 brief starts from *Student → Web Application → FastAPI → Po
 
 ## 4. Container view (C4 Level 2)
 
-![UniReserve container view](../diagrams/architecture.svg)
+![UniReserve container view](../diagrams/architecture_001.svg)
 
 | Container | Technology | Responsibility | State | Scaling | Supports |
 |-----------|------------|----------------|-------|---------|----------|
@@ -140,7 +140,7 @@ workers/             main.py (scheduler) · expire_pending.py · mark_no_show.py
 
 ### 6.1 Create a booking (`POST /bookings`), the critical path
 
-The concurrency mechanism is **proposed** here and decided in ADR-002 ([`quality-attributes.md`](quality-attributes.md) T-1, T-6, QAS-10). The validation order follows [`business-rules.md`](specifications/business-rules.md) §3 so that error codes stay deterministic.
+The concurrency mechanism is **proposed** here and decided in ADR-002 ([`quality-attributes.md`](../research/quality-attributes.md) T-1, T-6, QAS-10). The validation order follows [`business-rules.md`](specifications/business-rules.md) §3 so that error codes stay deterministic.
 
 ```mermaid
 sequenceDiagram
