@@ -1,0 +1,138 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="800" viewBox="0 0 1200 800" font-family="Helvetica, Arial, sans-serif">
+  <defs>
+    <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#555"/></marker>
+  </defs>
+  <rect width="1200" height="800" fill="#ffffff"/>
+
+  <text x="30" y="34" font-size="22" fill="#1b1b1b" font-weight="bold">UniReserve: initial modular monolith (Mission 02)</text>
+  <text x="30" y="56" font-size="12" fill="#666">One FastAPI codebase · one PostgreSQL · one docker-compose (ADR-001, ADR-002)</text>
+
+  <!-- docker-compose boundary (amber = orchestrator) -->
+  <rect x="220" y="80" width="955" height="690" rx="10" fill="#fffbeb" stroke="#d97706" stroke-width="2.5" stroke-dasharray="10,6"/>
+  <text x="238" y="104" font-size="14" fill="#b45309" font-weight="bold">docker-compose</text>
+  <text x="372" y="104" font-size="12" fill="#b45309">infrastructure/docker/docker-compose.yml · `docker compose up` from the repo root</text>
+
+  <!-- Browser -->
+  <g text-anchor="middle">
+    <rect x="30" y="300" width="160" height="80" rx="8" fill="#08427b" stroke="#052e56" stroke-width="1.5"/>
+    <text x="110" y="330" font-size="15" fill="#fff" font-weight="bold">Browser</text>
+    <text x="110" y="350" font-size="11" fill="#fff">students, managers,</text>
+    <text x="110" y="364" font-size="11" fill="#fff">cluster operators</text>
+  </g>
+
+  <!-- frontend -->
+  <g text-anchor="middle">
+    <rect x="250" y="295" width="180" height="90" rx="8" fill="#ffffff" stroke="#64748b" stroke-width="1.5"/>
+    <text x="340" y="322" font-size="15" fill="#1e293b" font-weight="bold">frontend</text>
+    <text x="340" y="339" font-size="11" fill="#475569" font-style="italic">[nginx · HTML/JS]</text>
+    <text x="340" y="358" font-size="11" fill="#334155">static web client,</text>
+    <text x="340" y="372" font-size="11" fill="#334155">proxies /api → api</text>
+  </g>
+
+  <!-- api: FastAPI (teal = primary) -->
+  <rect x="470" y="125" width="400" height="345" rx="10" fill="#0f766e" stroke="#115e59" stroke-width="2"/>
+  <text x="670" y="152" font-size="17" fill="#ffffff" font-weight="bold" text-anchor="middle">api</text>
+  <text x="670" y="170" font-size="11" fill="#ccfbf1" text-anchor="middle" font-style="italic">[FastAPI · Python 3.12 · stateless · :8000]</text>
+  <g font-size="13" text-anchor="middle" font-weight="bold" fill="#134e4a">
+    <rect x="490" y="190" width="115" height="54" rx="6" fill="#ccfbf1" stroke="#99f6e4"/>
+    <text x="547" y="214">booking</text>
+    <text x="547" y="232" font-size="10" font-weight="normal">≈ enrollment</text>
+    <rect x="613" y="190" width="115" height="54" rx="6" fill="#ccfbf1" stroke="#99f6e4"/>
+    <text x="670" y="214">policy</text>
+    <text x="670" y="232" font-size="10" font-weight="normal">rules, quotas</text>
+    <rect x="736" y="190" width="115" height="54" rx="6" fill="#ccfbf1" stroke="#99f6e4"/>
+    <text x="793" y="214">catalog</text>
+    <text x="793" y="232" font-size="10" font-weight="normal">≈ course</text>
+    <rect x="490" y="254" width="115" height="54" rx="6" fill="#ccfbf1" stroke="#99f6e4"/>
+    <text x="547" y="278">audit</text>
+    <text x="547" y="296" font-size="10" font-weight="normal">append-only</text>
+    <rect x="613" y="254" width="115" height="54" rx="6" fill="#ccfbf1" stroke="#99f6e4"/>
+    <text x="670" y="278">notification</text>
+    <text x="670" y="296" font-size="10" font-weight="normal">outbox</text>
+    <rect x="736" y="254" width="115" height="54" rx="6" fill="#ccfbf1" stroke="#99f6e4"/>
+    <text x="793" y="278">identity</text>
+    <text x="793" y="296" font-size="10" font-weight="normal">≈ student</text>
+    <rect x="490" y="318" width="361" height="40" rx="6" fill="#99f6e4" stroke="#5eead4"/>
+    <text x="670" y="343">platform <tspan font-size="10" font-weight="normal">(shared kernel: db, clock, errors, logs, metrics)</tspan></text>
+  </g>
+  <g font-size="11" fill="#ecfeff">
+    <text x="490" y="384">Modules import each other only via &lt;module&gt;/api.py.</text>
+    <text x="490" y="400">Layers: booking → policy → catalog → identity → platform;</text>
+    <text x="490" y="416">booking → audit, notification (same transaction).</text>
+    <text x="490" y="432">Checked by import-linter + tests/unit/test_module_boundaries.py.</text>
+    <text x="490" y="452" font-style="italic">JSON logs with correlation IDs · Prometheus /metrics</text>
+  </g>
+
+  <!-- worker -->
+  <g text-anchor="middle">
+    <rect x="470" y="510" width="400" height="90" rx="10" fill="#14b8a6" stroke="#0f766e" stroke-width="1.5"/>
+    <text x="670" y="538" font-size="15" fill="#ffffff" font-weight="bold">worker</text>
+    <text x="670" y="555" font-size="11" fill="#f0fdfa" font-style="italic">[same image, python -m workers.main]</text>
+    <text x="670" y="575" font-size="11" fill="#ffffff">expire pending requests · deliver outbox e-mails</text>
+    <text x="670" y="590" font-size="11" fill="#ffffff">rows claimed with FOR UPDATE SKIP LOCKED</text>
+  </g>
+
+  <!-- migrate -->
+  <g text-anchor="middle">
+    <rect x="250" y="520" width="180" height="70" rx="8" fill="#ffffff" stroke="#64748b" stroke-width="1.5" stroke-dasharray="4,3"/>
+    <text x="340" y="546" font-size="14" fill="#1e293b" font-weight="bold">migrate</text>
+    <text x="340" y="563" font-size="11" fill="#475569">one-shot: alembic upgrade</text>
+    <text x="340" y="577" font-size="11" fill="#475569">+ seed data, then exits</text>
+  </g>
+
+  <!-- PostgreSQL (default = infrastructure) -->
+  <g text-anchor="middle">
+    <ellipse cx="1030" cy="300" rx="110" ry="16" fill="#e2e8f0" stroke="#475569" stroke-width="1.5"/>
+    <path d="M920,300 V410 A110,16 0 0 0 1140,410 V300" fill="#e2e8f0" stroke="#475569" stroke-width="1.5"/>
+    <ellipse cx="1030" cy="300" rx="110" ry="16" fill="#f1f5f9" stroke="#475569" stroke-width="1.5"/>
+    <text x="1030" y="340" font-size="15" fill="#1e293b" font-weight="bold">postgres</text>
+    <text x="1030" y="357" font-size="11" fill="#475569" font-style="italic">[PostgreSQL 16]</text>
+    <text x="1030" y="376" font-size="11" fill="#334155">one shared DB now;</text>
+    <text x="1030" y="390" font-size="11" fill="#334155">each module owns its tables</text>
+    <text x="1030" y="404" font-size="11" fill="#334155">(DB per service later)</text>
+  </g>
+
+  <!-- Keycloak -->
+  <g text-anchor="middle">
+    <rect x="920" y="140" width="220" height="80" rx="8" fill="#e5e7eb" stroke="#6b7280" stroke-width="1.5"/>
+    <text x="1030" y="167" font-size="15" fill="#1f2937" font-weight="bold">keycloak</text>
+    <text x="1030" y="184" font-size="11" fill="#4b5563" font-style="italic">[stand-in for university SSO]</text>
+    <text x="1030" y="202" font-size="11" fill="#374151">OIDC tokens with department, role</text>
+  </g>
+
+  <!-- Mailpit -->
+  <g text-anchor="middle">
+    <rect x="920" y="520" width="220" height="70" rx="8" fill="#e5e7eb" stroke="#6b7280" stroke-width="1.5"/>
+    <text x="1030" y="547" font-size="15" fill="#1f2937" font-weight="bold">mailpit</text>
+    <text x="1030" y="566" font-size="11" fill="#4b5563" font-style="italic">[stand-in for university mail]</text>
+  </g>
+
+  <!-- Redis (optional) -->
+  <g text-anchor="middle">
+    <rect x="920" y="640" width="220" height="60" rx="8" fill="#ffffff" stroke="#9ca3af" stroke-width="1.5" stroke-dasharray="5,4"/>
+    <text x="1030" y="665" font-size="14" fill="#6b7280" font-weight="bold">redis (profile: cache)</text>
+    <text x="1030" y="683" font-size="11" fill="#6b7280">not used yet · ADR-003, H6</text>
+  </g>
+
+  <!-- Arrows -->
+  <g stroke="#555" stroke-width="1.6" fill="none" marker-end="url(#arr)">
+    <path d="M190,340 L248,340"/>
+    <path d="M110,300 V66 H1030 V138"/>
+    <path d="M430,340 L468,340"/>
+    <path d="M870,360 L918,360"/>
+    <path d="M870,180 L918,180"/>
+    <path d="M870,530 L960,414"/>
+    <path d="M870,565 L918,565"/>
+  </g>
+  <g font-size="11" fill="#333" stroke="#fffbeb" stroke-width="4" paint-order="stroke">
+    <text x="196" y="330">:8080</text>
+    <text x="580" y="62" fill="#333" stroke="#fff">OIDC login (authorization code + PKCE) · :8081</text>
+    <text x="434" y="330">/api</text>
+    <text x="874" y="352">SQL</text>
+    <text x="874" y="172">JWKS</text>
+    <text x="874" y="500">SQL</text>
+    <text x="874" y="557">SMTP</text>
+  </g>
+
+  <text x="30" y="792" font-size="11" fill="#666" font-style="italic">Colours: teal = FastAPI application (primary) · grey = infrastructure · amber = docker-compose (orchestrator). Container view in C4 notation: architecture_001.svg.</text>
+</svg>

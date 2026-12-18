@@ -12,8 +12,71 @@ Stack (per course): FastAPI · PostgreSQL · Redis · Docker / Kubernetes. Rabbi
 | Mission | Title | Status |
 |---------|-------|--------|
 | 00 | Specify Before You Build | ✅ specification v0.1, updated to v0.2 in M01 (AI spec review exercise pending) |
-| 01 | Architecture Under Pressure | 🚧 ADR-001 accepted; AI architecture review pending |
-| 02–14 | … | ⏳ |
+| 01 | Architecture Under Pressure | 🚧 drafts ready for team review; AI architecture review pending |
+| 02 | Monolith First | 🚧 booking core running in docker-compose, tests in CI; team review and AI boundary runs pending |
+| 03–14 | … | ⏳ |
+
+## Quick start
+
+Requires Docker with Compose v2.20+.
+
+```bash
+docker compose up --build        # API, worker, PostgreSQL, Keycloak, Mailpit, web client
+```
+
+| URL | What |
+|-----|------|
+| http://localhost:8080 | Web client. Sign in as `alice`/`alice` or `bob`/`bob` (students), `maria`/`maria` (Resource Manager, CS), `carl`/`carl` (Cluster Operator, CS) |
+| http://localhost:8000/api/v1/docs | API (Swagger UI) |
+| http://localhost:8025 | Mailpit: notification e-mails sent by the worker |
+| http://localhost:8081 | Keycloak (`admin`/`admin`), stands in for the university SSO |
+| http://localhost:8000/metrics | Prometheus metrics of the API (the worker exposes its own on port 9100 inside the network) |
+
+Get a token from the command line (the dev realm allows the password grant):
+
+```bash
+TOKEN=$(curl -s -d grant_type=password -d client_id=unireserve-web -d username=alice -d password=alice \
+  http://localhost:8081/realms/unireserve/protocol/openid-connect/token | jq -r .access_token)
+curl -H "Authorization: Bearer $TOKEN" http://localhost:8000/api/v1/resources
+```
+
+### Tests
+
+```bash
+docker compose --profile test run --rm tests                     # unit + integration (real PostgreSQL)
+docker compose --profile test run --rm -e RACE_RUNS=5 tests pytest -s tests/load   # QAS-3 race
+docker compose --profile test run --rm tests sh -c "ruff check . && lint-imports"   # lint + boundaries
+```
+
+Or without Docker for the app: `pip install -e ".[dev]"`, start only `docker compose up -d postgres`, then `pytest` (it uses `unireserve_test` on `localhost:5432`).
+
+## Mission 02 deliverables
+
+The course brief is written for CampusFlow (courses, students, enrollments). UniReserve keeps its domain names, which ADR-001 already fixed:
+
+| Brief (CampusFlow) | UniReserve |
+|--------------------|------------|
+| `services/course/` | [`services/catalog/`](services/catalog/) (GPU nodes) |
+| `services/student/` | [`services/identity/`](services/identity/) (users, departments, roles) |
+| `services/enrollment/` | [`services/booking/`](services/booking/) |
+| `GET /courses` | `GET /api/v1/resources` |
+| `POST /enrollments` | `POST /api/v1/bookings` |
+| `GET /students/{id}/schedule` | `GET /api/v1/bookings` (own bookings) |
+
+| Deliverable | Content |
+|-------------|---------|
+| [`services/`](services/) | Modules `platform`, `identity`, `catalog`, `policy`, `booking`, `audit`, `notification`; each exposes `api.py` only |
+| [`app/main.py`](app/main.py), [`workers/main.py`](workers/main.py) | Composition root (API) and the worker (expiry, outbox delivery); same image |
+| [`migrations/`](migrations/) | Alembic; schema with the invariant constraints and triggers of `architecture.md` §7.1 |
+| [`tests/unit/`](tests/unit/) + [`tests/integration/`](tests/integration/) | 99 unit tests (no DB) and 60 integration tests (real PostgreSQL); [`tests/load/race_last_unit.py`](tests/load/race_last_unit.py) is the QAS-3 race |
+| [`ci/workflow.yml`](ci/workflow.yml) | Symlink to [`.github/workflows/ci.yml`](.github/workflows/ci.yml): lint, import contracts, unit, integration, race (5 runs), image build |
+| [`infrastructure/docker/docker-compose.yml`](infrastructure/docker/docker-compose.yml) | Local environment; the root [`compose.yaml`](compose.yaml) includes it |
+| [`diagrams/initial-monolith.svg`](diagrams/initial-monolith.svg) | The monolith inside docker-compose |
+| [`docs/adr/ADR-002.md`](docs/adr/ADR-002.md) | Concurrency control for INV-1: per-node row lock, fast-fail pre-check, evidence from 50 race runs |
+| [`docs/agentic/m02-module-boundaries.md`](docs/agentic/m02-module-boundaries.md) | Agentic SE challenge: boundary experiment design (runs pending) and the mutation evaluation of the AI-generated tests |
+| [`frontend/`](frontend/) | Thin web client (static HTML/JS, OIDC + PKCE) |
+
+Implemented in this first pass: users and roles from SSO claims, resource catalogue, availability and search, booking with the full validation order and idempotency, cancel, approve and reject, audit history, approval queue, certifications, quota rules and quota status, pending expiry, outbox e-mails. Not yet: claim/release and no-show (FR-USE), maintenance blocks API, reschedule, retire and capacity changes, reports, reminders.
 
 ## Mission 01 deliverables
 
@@ -28,7 +91,7 @@ Stack (per course): FastAPI · PostgreSQL · Redis · Docker / Kubernetes. Rabbi
 | [`docs/agentic/m01-ai-architecture-review.md`](docs/agentic/m01-ai-architecture-review.md) | Agentic SE challenge: AI architecture proposal at spec levels L0/L3, critique rubric, experiment E-1 | Template; **runs pending** |
 | `research/hypotheses.md` | H1–H7 tracked over the semester | To do |
 
-Planned next: ADR-002 (INV-1 concurrency control), ADR-003 (availability read path), acceptance-criteria v0.2, OpenAPI 0.2.0.
+Planned next: ADR-003 (availability read path), acceptance-criteria v0.2, OpenAPI 0.2.0. (ADR-002 was written in Mission 02.)
 
 ## Mission 00 deliverables
 
@@ -51,13 +114,13 @@ Every mission records what was delegated to AI, with which inputs and constraint
 |---------|-----|
 | 00 | [`docs/specifications/ai-spec-review.md`](docs/specifications/ai-spec-review.md) |
 | 01 | [`docs/agentic/m01-ai-architecture-review.md`](docs/agentic/m01-ai-architecture-review.md) |
+| 02 | [`docs/agentic/m02-module-boundaries.md`](docs/agentic/m02-module-boundaries.md) |
 
 ## Repository layout (target)
 
 ```
 docs/
 ├── requirements.md, acceptance-criteria.md, traceability-matrix.md
-├── quality-attributes.md        quality attribute priorities, utility tree, trade-offs
 ├── architecture.md              architecture description (C4, runtime, data, deployment)
 ├── adr/                         architecture decision records (ADR-001 …)
 ├── agentic/                     Agentic SE review logs per mission

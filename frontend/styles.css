@@ -1,0 +1,101 @@
+:root {
+  --bg: #f7f8fa;
+  --panel: #ffffff;
+  --text: #1d2330;
+  --muted: #5f6b7a;
+  --line: #e2e6eb;
+  --accent: #0f766e;
+  --accent-text: #ffffff;
+  --error-bg: #fdecec;
+  --error-text: #8a1c1c;
+  --ok-bg: #e7f6f3;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #12151b;
+    --panel: #1a1f27;
+    --text: #e6e9ee;
+    --muted: #9aa5b4;
+    --line: #2c333e;
+    --accent: #2dd4bf;
+    --accent-text: #06201d;
+    --error-bg: #3a1d1d;
+    --error-text: #ffb4b4;
+    --ok-bg: #173430;
+  }
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  font: 15px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif;
+  background: var(--bg);
+  color: var(--text);
+}
+
+header, main, footer { max-width: 1000px; margin: 0 auto; padding: 0 16px; }
+
+header {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  justify-content: space-between;
+  padding-top: 16px;
+}
+
+h1 { font-size: 1.4rem; margin: 0; }
+h1 small { color: var(--muted); font-weight: 400; font-size: 0.9rem; }
+h2 { font-size: 1.1rem; margin: 0 0 8px; }
+h3 { font-size: 1rem; margin: 16px 0 8px; }
+
+section {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 16px;
+  margin: 16px 0;
+  overflow-x: auto;
+}
+
+table { width: 100%; border-collapse: collapse; }
+th, td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--line); vertical-align: top; }
+th { color: var(--muted); font-weight: 500; font-size: 0.85rem; }
+tr.full td { color: var(--muted); }
+
+button {
+  background: var(--accent);
+  color: var(--accent-text);
+  border: 0;
+  border-radius: 6px;
+  padding: 6px 12px;
+  font: inherit;
+  cursor: pointer;
+}
+button.secondary { background: transparent; color: var(--text); border: 1px solid var(--line); }
+
+form { display: flex; flex-wrap: wrap; gap: 12px; align-items: end; }
+label { display: flex; flex-direction: column; font-size: 0.85rem; color: var(--muted); gap: 4px; }
+label.wide { flex: 1 1 240px; }
+input, select {
+  font: inherit;
+  padding: 5px 8px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--bg);
+  color: var(--text);
+}
+
+.hint { color: var(--muted); font-size: 0.85rem; }
+
+.state { font-size: 0.8rem; padding: 1px 6px; border-radius: 4px; border: 1px solid var(--line); }
+.state.CONFIRMED, .state.CHECKED_IN { background: var(--ok-bg); }
+.state.PENDING { border-style: dashed; }
+
+#message { padding: 10px 14px; border-radius: 6px; margin-top: 16px; background: var(--ok-bg); }
+#message.error { background: var(--error-bg); color: var(--error-text); }
+
+footer { color: var(--muted); font-size: 0.85rem; padding-bottom: 24px; }
+footer a { color: inherit; }
